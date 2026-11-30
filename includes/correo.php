@@ -78,7 +78,17 @@ if (!function_exists('sivacConfigCorreo')) {
             . '</div>'
             . '<div style="background:#074480;padding:14px 24px;text-align:center;color:#ffffff;'
             . 'font-size:17px;font-weight:bold;">' . htmlspecialchars($titulo) . '</div>'
-            . '<div style="padding:28px 32px;font-size:15px;line-height:1.6;">' . $cuerpoHtml . '</div>'
+            . '<div style="padding:28px 32px;font-size:15px;line-height:1.6;">' . $cuerpoHtml
+            // El aviso de buzón automático va al FINAL DEL CUERPO, no en el pie
+            // (2026-11-30): ahí iba en gris claro de 12 px y nadie lo veía, y los
+            // candidatos contestaban al buzón. Aquí se lee junto con el mensaje y
+            // remite a los contactos de RRHH del pie.
+            . '<div style="margin-top:24px;padding:12px 14px;border-left:4px solid #074480;'
+            . 'background:#eef3fa;color:#1f2937;font-size:14px;line-height:1.5;">'
+            . '<strong>Este correo es automático: por favor no lo respondas.</strong><br>'
+            . 'Si tienes dudas, escríbele a Recursos Humanos; sus datos están al final de este correo.'
+            . '</div>'
+            . '</div>'
             . '<div style="padding:20px 32px;background:#f8f9fc;border-top:1px solid #e5e7eb;'
             . 'font-size:12px;color:#6c757d;text-align:center;line-height:1.7;">'
             // Grupo MESS firma al pie: la empresa detrás del sistema. Con width=
@@ -94,8 +104,7 @@ if (!function_exists('sivacConfigCorreo')) {
             . '</div>'
             . '<strong style="color:#4b5563;">NEST — Núcleo de Evaluación y Selección de Talento</strong><br>'
             . '¿Dudas? Escríbele a Recursos Humanos: ' . implode(' · ', $mails) . '<br>'
-            . 'Tel. ' . $tel . ' · Cel. ' . $cel . '<br>'
-            . '<span style="color:#9ca3af;">Este buzón es automático: no respondas a esta dirección.</span>'
+            . 'Tel. ' . $tel . ' · Cel. ' . $cel
             . '</div></div></body></html>';
     }
 
@@ -182,7 +191,10 @@ if (!function_exists('sivacConfigCorreo')) {
             $mail->isHTML(true);
             $mail->Subject = $asunto;
             $mail->Body    = sivacPlantillaCorreo($tituloPlantilla, $cuerpoHtml);
-            $mail->AltBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $cuerpoHtml)));
+            // La versión de texto plano también lleva el aviso (antes no lo traía).
+            $mail->AltBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $cuerpoHtml)))
+                . "\n\nEste correo es automático: por favor no lo respondas. Si tienes dudas, escríbele a Recursos Humanos: "
+                . implode(' / ', SIVAC_RRHH_CORREOS) . ', tel. ' . SIVAC_RRHH_TELEFONO . '.';
 
             foreach ($destinos as $c) $mail->addAddress($c);
             foreach ($copias as $c)  $mail->addCC($c);
