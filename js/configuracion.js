@@ -90,8 +90,49 @@ $(function () {
         });
     });
 
+    /* ---- Correos automáticos al candidato (2026-12-07) ---- */
+    function cargarCorreosCand() {
+        ajaxPost(URL, { accion: 'listar_correos_candidato' }, function (err, res, xhr) {
+            var $l = $('#listaCorreosCand').empty();
+            if (!res || !res.success) {
+                $l.html('<p class="text-danger small mb-0">' + escHtml((res && res.message) || sivacMensajeErrorAjax(xhr)) + '</p>');
+                return;
+            }
+            res.data.forEach(function (c) {
+                var on = parseInt(c.activo, 10) === 1;
+                var idSw = 'swCorreo_' + c.evento;
+                var quien = c.actualizado_nombre
+                    ? '<div class="small text-muted">Último cambio: ' + escHtml(c.actualizado_nombre)
+                        + (c.fecha_actualizacion ? ' · ' + formatearFecha(c.fecha_actualizacion) : '') + '</div>'
+                    : '';
+                $l.append('<div class="d-flex align-items-start justify-content-between border-bottom py-2">'
+                    + '<div class="pr-3"><div class="font-weight-bold">' + escHtml(c.nombre) + '</div>'
+                    + '<div class="small text-muted">' + escHtml(c.cuando) + '</div>' + quien + '</div>'
+                    + '<div class="custom-control custom-switch text-nowrap pt-1">'
+                    + '<input type="checkbox" class="custom-control-input swCorreoCand" id="' + escHtml(idSw) + '"'
+                    + ' data-evento="' + escHtml(c.evento) + '"' + (on ? ' checked' : '') + '>'
+                    + '<label class="custom-control-label" for="' + escHtml(idSw) + '">' + (on ? 'Se envía' : 'Apagado') + '</label>'
+                    + '</div></div>');
+            });
+        });
+    }
+    $('#listaCorreosCand').on('change', '.swCorreoCand', function () {
+        var $sw = $(this).prop('disabled', true);
+        var activo = $sw.prop('checked');
+        ajaxPost(URL, { accion: 'guardar_correo_candidato', evento: $sw.data('evento'), activo: activo ? 1 : 0 }, function (err, res, xhr) {
+            if (res && res.success) {
+                mostrarToast(res.message, activo ? 'success' : 'warning');
+                cargarCorreosCand();
+            } else {
+                // No se guardó: el interruptor regresa a como estaba.
+                $sw.prop('checked', !activo).prop('disabled', false);
+                mostrarToast((res && res.message) || sivacMensajeErrorAjax(xhr), 'error');
+            }
+        });
+    });
+
     // Los accesos de consulta y de documentos se conceden en Messbook
     // (mess_rrhh.accesos_especiales), así que esta pantalla ya no los administra.
 
-    cargarTipos(); cargarDest();
+    cargarTipos(); cargarDest(); cargarCorreosCand();
 });

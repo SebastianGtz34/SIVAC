@@ -194,6 +194,14 @@ envío *es* la acción, así que si falla, falla) y los avisos del alta por áre
 lo resuelven con el `$envio` de `notificarEvento()`. Un correo nuevo tiene que
 entrar por uno de esos dos caminos.
 
+**Interruptores de los correos al candidato** (2026-12-07): RRHH prende y apaga
+cada correo automático al candidato en Configuración → «Correos al candidato»
+(tabla `correos_candidato`; catálogo en `sivacCorreosCandidato()`). Apagado,
+`notificarCandidato()` no manda el correo pero sí la campana y la bitácora, y
+devuelve el aviso en ámbar para que RRHH le avise al candidato por otro medio.
+Sin fila, o sin la tabla, el correo sale. «Entrevista confirmada» arranca apagado.
+Un correo al candidato nuevo se apaga sólo si se agrega al catálogo.
+
 > **Del lado de loginMaster** hay que tener aplicados los 3 cambios de
 > `funcionesGlobales.js`: la entrada `sivac` en `endpointsPorSistema`, el ícono
 > (`fa-user-tie`) y el caso de redirección directa. Ese archivo **no vive en este

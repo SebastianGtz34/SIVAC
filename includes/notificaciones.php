@@ -224,8 +224,58 @@ if (!function_exists('notificarEvento')) {
      * reglamento y los avisos del alta ya lo revisaban por su cuenta.
      */
     function notificarCandidato(mysqli $conn, string $evento, array $datos): string {
+        // Correo apagado por RRHH (Configuración → «Correos al candidato»): se
+        // quitan sólo los datos del correo, así que la campana y la bitácora
+        // siguen igual (p. ej. la del jefe al confirmar la entrevista). El aviso
+        // sale en ámbar como un correo que no salió: el candidato sigue sin saber.
+        if (!sivacCorreoCandidatoActivo($conn, $evento)) {
+            unset($datos['correos'], $datos['correo_html'], $datos['correo_adjuntos']);
+            notificarEvento($conn, $evento, $datos);
+            return ' ⚠️ El correo al candidato está desactivado (Configuración → Correos al candidato). Avísale por otro medio.';
+        }
         $aviso = notificarConCorreo($conn, $evento, $datos, 'al candidato', 'no tiene correo registrado');
         return $aviso !== '' ? $aviso . ' Avísale por otro medio.' : '';
+    }
+
+    /**
+     * Correos automáticos al candidato que RRHH puede prender y apagar
+     * (2026-12-07). evento de notificarCandidato() => [nombre, cuándo sale].
+     * Un evento que no esté aquí no se puede apagar: siempre sale.
+     * Fuera a propósito: el reglamento (tiene su propio botón, apagarlo dejaría
+     * el botón sin efecto) y las opciones de entrevista (`entrevista_propuesta`,
+     * cuyo botón está retirado en js/candidatos.js).
+     */
+    function sivacCorreosCandidato(): array {
+        return [
+            'entrevista_confirmada' => ['Entrevista confirmada',
+                'Al confirmar la fecha de la entrevista con el jefe.'],
+            'propuesta_enviada'     => ['Propuesta económica',
+                'Al enviar la propuesta, con las condiciones y la fecha en que caduca.'],
+            'documento_rechazado'   => ['Documento rechazado',
+                'Al rechazar un documento del expediente, con el motivo.'],
+            'prorroga_documentos'   => ['Cambio de fecha límite de documentos',
+                'Al cambiar la fecha límite para entregar los documentos.'],
+        ];
+    }
+
+    /**
+     * ¿Sale el correo de este evento? SIN fila = sí, y si la tabla no existe
+     * (servidor sin el CREATE de DESPLIEGUE.md) también: un interruptor que no
+     * se pudo leer no debe callar correos sin que nadie lo decida.
+     */
+    function sivacCorreoCandidatoActivo(mysqli $conn, string $evento): bool {
+        if (!array_key_exists($evento, sivacCorreosCandidato())) return true;
+        try {
+            $stmt = $conn->prepare("SELECT activo FROM correos_candidato WHERE evento = ? LIMIT 1");
+            if (!$stmt) return true;
+            $stmt->bind_param('s', $evento);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+        } catch (\Throwable $e) {
+            return true;
+        }
+        return !$row || (int)$row['activo'] === 1;
     }
 
     /**

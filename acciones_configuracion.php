@@ -8,6 +8,7 @@ require_once 'conn.php';
 require_once 'auth.php';
 require_once 'includes/respuesta.php';
 require_once 'includes/alta_avisos.php';   // sivacAreasAlta(): claves válidas
+require_once 'includes/notificaciones.php'; // sivacCorreosCandidato(): interruptores
 
 $noEmp = requiereSesionJson();
 requiereRRHHJson($conn, $noEmp);
@@ -72,6 +73,45 @@ switch ($accion) {
         $stmt = $conn->prepare("DELETE FROM notificaciones_destinatarios WHERE id = ?");
         $stmt->bind_param('i', $id); $ok = $stmt->execute(); $stmt->close();
         responder($ok, $ok ? 'Destinatario eliminado.' : 'No se pudo eliminar.');
+    }
+
+    /* ---- Correos automáticos al candidato (2026-12-07) ---- */
+    case 'listar_correos_candidato': {
+        // Todos los del catálogo, tengan fila o no (sin fila = prendido), con
+        // quién lo cambió por última vez.
+        $filas = [];
+        $res = $conn->query(
+            "SELECT cc.evento, cc.activo, cc.fecha_actualizacion, u.nombre AS actualizado_nombre
+               FROM correos_candidato cc
+               LEFT JOIN mess_rrhh.usuarios u ON u.noEmpleado = cc.actualizado_por"
+        );
+        while ($r = $res->fetch_assoc()) $filas[$r['evento']] = $r;
+        $data = [];
+        foreach (sivacCorreosCandidato() as $evento => [$nombre, $cuando]) {
+            $f = $filas[$evento] ?? null;
+            $data[] = [
+                'evento' => $evento, 'nombre' => $nombre, 'cuando' => $cuando,
+                'activo' => $f ? (int)$f['activo'] : 1,
+                'actualizado_nombre' => $f['actualizado_nombre'] ?? null,
+                'fecha_actualizacion' => $f ? $f['fecha_actualizacion'] : null,
+            ];
+        }
+        responder(true, '', ['data' => $data]);
+    }
+    case 'guardar_correo_candidato': {
+        $evento = trim($_POST['evento'] ?? '');
+        $activo = !empty($_POST['activo']) ? 1 : 0;
+        $cat = sivacCorreosCandidato();
+        if (!array_key_exists($evento, $cat)) responder(false, 'Correo desconocido.');
+        $stmt = $conn->prepare(
+            "INSERT INTO correos_candidato (evento, activo, actualizado_por) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE activo = VALUES(activo), actualizado_por = VALUES(actualizado_por)"
+        );
+        $stmt->bind_param('sii', $evento, $activo, $noEmp);
+        $ok = $stmt->execute(); $stmt->close();
+        responder($ok, $ok
+            ? '«' . $cat[$evento][0] . '»: ' . ($activo ? 'el correo al candidato vuelve a salir.' : 'ya no se le manda correo al candidato.')
+            : 'No se pudo guardar.');
     }
 
     // El acceso a la vista de DOCUMENTOS ya no se administra aquí: vive en
