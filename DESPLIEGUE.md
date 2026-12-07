@@ -212,6 +212,24 @@ Los CV que el jefe ya abrió antes de subir esto quedan como «sin abrir»: no
 había registro. Las citas anteriores quedan sin VoBo (`vobo_*` en NULL) y la
 ficha las sigue pintando como «Reagendó la entrevista».
 
+### Correos al candidato: interruptores (7-dic)
+RRHH prende y apaga cada correo automático al candidato en Configuración →
+«Correos al candidato». «Entrevista confirmada» arranca **apagado** (pedido de
+RRHH). Sin la tabla, todos los correos siguen saliendo y la pestaña muestra el
+error. Con el nombre de la base delante, como en la sección de abajo:
+
+```sql
+CREATE TABLE IF NOT EXISTS mess_sivac.correos_candidato (
+    evento        VARCHAR(50)  NOT NULL,
+    activo        TINYINT(1)   NOT NULL DEFAULT 1,
+    actualizado_por INT UNSIGNED NULL COMMENT 'RRHH que lo cambió por última vez',
+    fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (evento)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO mess_sivac.correos_candidato (evento, activo) VALUES ('entrevista_confirmada', 0);
+```
+
 ### Notas del puesto (3-nov)
 Notas generales por vacante (no por candidato), sin opción de «interno»: las
 escriben y leen RRHH (Vacantes → «Notas») y el jefe dueño («Notas del puesto»

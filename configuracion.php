@@ -12,6 +12,7 @@ include 'encabezado.php';
 <ul class="nav nav-tabs mb-3" id="configTabs" role="tablist">
     <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tabDocs" role="tab">Tipos de documento</a></li>
     <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tabDest" role="tab">Notificaciones de alta</a></li>
+    <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tabCorreosCand" role="tab">Correos al candidato</a></li>
 </ul>
 
 <div class="tab-content">
@@ -36,6 +37,20 @@ include 'encabezado.php';
                 <caption class="small text-muted">Un área puede tener varias personas: agrega una fila por cada una con la misma notificación.</caption>
                 <tbody></tbody>
             </table>
+        </div></div>
+    </div>
+
+    <!-- Correos automáticos al candidato (2026-12-07): un interruptor por correo.
+         Apagado, el correo no sale pero la campana del jefe sí, y al hacer la
+         acción RRHH ve en ámbar que tiene que avisarle por otro medio. -->
+    <div class="tab-pane fade" id="tabCorreosCand" role="tabpanel">
+        <div class="card"><div class="card-body">
+            <p class="text-muted small mb-3">
+                Correos que NEST le manda solo al candidato. Si apagas uno, la acción se hace igual
+                y al jefe le sigue llegando su aviso, pero <strong>al candidato tendrás que avisarle
+                por otro medio</strong> (te lo recuerda el mensaje en amarillo).
+            </p>
+            <div id="listaCorreosCand"></div>
         </div></div>
     </div>
 

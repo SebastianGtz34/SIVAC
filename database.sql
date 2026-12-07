@@ -399,6 +399,25 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------------------
+-- Interruptores de los correos automáticos al CANDIDATO (2026-12-07). RRHH los
+-- prende y apaga en Configuración → «Correos al candidato». Una fila por evento
+-- de SIVAC_CORREOS_CANDIDATO (includes/notificaciones.php); SIN fila = prendido,
+-- así que un correo nuevo nace activo y, si falta la tabla, todo sigue saliendo.
+-- Apagado: el correo no sale, la campana del jefe sí, y RRHH ve en ámbar que
+-- debe avisarle al candidato por otro medio.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS correos_candidato (
+    evento        VARCHAR(50)  NOT NULL,
+    activo        TINYINT(1)   NOT NULL DEFAULT 1,
+    actualizado_por INT UNSIGNED NULL COMMENT 'RRHH que lo cambió por última vez',
+    fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (evento)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Pedido de RRHH 2026-12-07: el correo de entrevista confirmada arranca apagado.
+INSERT IGNORE INTO correos_candidato (evento, activo) VALUES ('entrevista_confirmada', 0);
+
+-- ----------------------------------------------------------------------------
 -- Accesos de consulta (vista read-only global, p. ej. dirección)
 -- ----------------------------------------------------------------------------
 -- accesos_consulta SE RETIRÓ el 2026-09-07, junto con la vista que gateaba
